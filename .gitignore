@@ -1,0 +1,30 @@
+# Environment variables & secrets (NEVER commit!)
+.env
+.streamlit/secrets.toml
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+
+# Generated reports & temporary uploads
+reports/*.pdf
+reports/*.png
+*.log
+
+# Local study & portfolio notes (keep out of GitHub repo)
+docs/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/settings.json

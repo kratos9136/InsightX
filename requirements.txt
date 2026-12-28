@@ -1,0 +1,32 @@
+# InsightX — Autonomous AI Data Analyst dependencies
+# Phase 1: Environment setup & dataset upload
+streamlit>=1.38.0            # Web UI framework for interactive Python data apps
+pandas>=2.2.0                # Data manipulation and tabular analysis
+openpyxl>=3.1.5              # Engine used by Pandas to read .xlsx Excel files
+python-dotenv>=1.0.1         # Loads environment variables safely from a .env file
+
+# Phase 2: Data understanding & data quality
+numpy>=1.26.0                # Numerical operations for statistics & outlier checks
+
+# Phase 3: LLM integration (Gemini & OpenAI, selectable via LLM_PROVIDER)
+google-genai>=1.0.0          # Official Google Gemini Python SDK
+openai>=1.50.0               # Official OpenAI Python SDK
+
+# Phase 4: In-memory analytical SQL engine
+duckdb>=1.1.0                # Fast read-only analytical SQL queries over DataFrames
+
+# Phase 5: Controlled multi-agent orchestration
+langgraph>=0.2.50            # Stateful directed graph workflow for AI agents
+
+# Phase 6: Machine learning (anomaly detection, forecasting, driver importance)
+scikit-learn>=1.5.0,<1.10.0  # Pinned <1.10.0 for Windows Application Control compatibility
+
+# Phase 7: Interactive & static visualizations
+plotly>=5.24.0               # Interactive browser charts in Streamlit
+matplotlib>=3.9.0            # Static PNG chart generation for PDF reports
+
+# Phase 9: Automated PDF report generation
+reportlab>=4.2.0             # Programmatic PDF business report builder
+
+# Phase 10: Automated testing
+pytest>=8.3.0                # Unit and workflow test framework
