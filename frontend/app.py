@@ -236,7 +236,16 @@ def render_upload_page() -> None:
         st.divider()
         st.subheader("Quick Preview")
         max_preview = min(50, len(df))
-        rows = st.slider("Preview rows", min_value=min(5, max_preview), max_value=max_preview, value=min(10, max_preview))
+        if max_preview <= 1:
+            rows = max_preview
+        else:
+            min_preview = 1 if max_preview <= 5 else 5
+            rows = st.slider(
+                "Preview rows",
+                min_value=min_preview,
+                max_value=max_preview,
+                value=min(10, max_preview),
+            )
         st.dataframe(df.head(rows), width="stretch")
 
 
