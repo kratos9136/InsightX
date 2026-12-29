@@ -15,23 +15,40 @@ load_dotenv(BASE_DIR / ".env")
 SAMPLE_DATA_DIR: Path = BASE_DIR / "sample_data"
 REPORTS_DIR: Path = BASE_DIR / "reports"
 
+def _get_setting(key: str, default: str = "") -> str:
+    """Read a setting from environment variables, falling back to Streamlit Secrets."""
+    value = os.getenv(key)
+    if value is not None and value.strip() != "":
+        return value.strip()
+    try:
+        import streamlit as st
+
+        secret_val = st.secrets.get(key)
+        if secret_val is not None:
+            return str(secret_val).strip()
+    except Exception:
+        # Safe fallback when running outside Streamlit (Pytest, CLI, Docker, etc.)
+        pass
+    return default
+
+
 # Application settings
 APP_NAME: str = "InsightX"
-APP_ENV: str = os.getenv("APP_ENV", "development")
-LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
+APP_ENV: str = _get_setting("APP_ENV", "development")
+LOG_LEVEL: str = _get_setting("LOG_LEVEL", "INFO").upper()
 
 # Upload security & validation limits
 ALLOWED_EXTENSIONS: frozenset[str] = frozenset({".csv", ".xlsx"})
-MAX_UPLOAD_SIZE_MB: int = int(os.getenv("MAX_UPLOAD_SIZE_MB", "25"))
+MAX_UPLOAD_SIZE_MB: int = int(_get_setting("MAX_UPLOAD_SIZE_MB", "25"))
 MAX_UPLOAD_SIZE_BYTES: int = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
 # LLM configuration (activated in Phase 3)
-LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
-OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "").strip()
-OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
-LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.2"))
+LLM_PROVIDER: str = _get_setting("LLM_PROVIDER", "gemini").lower()
+GEMINI_API_KEY: str = _get_setting("GEMINI_API_KEY", "")
+GEMINI_MODEL: str = _get_setting("GEMINI_MODEL", "gemini-3.5-flash-lite")
+OPENAI_API_KEY: str = _get_setting("OPENAI_API_KEY", "")
+OPENAI_MODEL: str = _get_setting("OPENAI_MODEL", "gpt-4o-mini")
+LLM_TEMPERATURE: float = float(_get_setting("LLM_TEMPERATURE", "0.2"))
 
 _PLACEHOLDER_MARKERS = ("your_", "replace_me", "changeme")
 
@@ -55,7 +72,7 @@ def get_llm_status() -> dict[str, str | bool]:
             "message": (
                 f"Ready (Gemini · {GEMINI_MODEL})"
                 if ready
-                else "Set GEMINI_API_KEY in .env to enable AI Q&A."
+                else "Set GEMINI_API_KEY in .env (local) or Streamlit Cloud Secrets to enable AI Q&A."
             ),
         }
     if LLM_PROVIDER == "openai":
@@ -67,7 +84,7 @@ def get_llm_status() -> dict[str, str | bool]:
             "message": (
                 f"Ready (OpenAI · {OPENAI_MODEL})"
                 if ready
-                else "Set OPENAI_API_KEY in .env to enable AI Q&A."
+                else "Set OPENAI_API_KEY in .env (local) or Streamlit Cloud Secrets to enable AI Q&A."
             ),
         }
     return {
