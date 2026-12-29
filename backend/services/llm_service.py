@@ -11,15 +11,7 @@ from dataclasses import dataclass
 import time
 from typing import Sequence
 
-from backend.utils.config import (
-    GEMINI_API_KEY,
-    GEMINI_MODEL,
-    LLM_PROVIDER,
-    LLM_TEMPERATURE,
-    OPENAI_API_KEY,
-    OPENAI_MODEL,
-    get_llm_status,
-)
+from backend.utils.config import get_llm_status, get_setting
 from backend.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -131,17 +123,19 @@ def _call_gemini(prompt: str, system_instruction: str, temperature: float) -> tu
             "Missing package 'google-genai'. Run: pip install -r requirements.txt"
         ) from exc
 
-    if not GEMINI_API_KEY:
-        raise LLMServiceError("GEMINI_API_KEY is missing in .env.")
+    api_key = get_setting("GEMINI_API_KEY", "")
+    model_name = get_setting("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    if not api_key:
+        raise LLMServiceError("GEMINI_API_KEY is missing in .env or Streamlit Cloud Secrets.")
 
     try:
-        client = genai.Client(api_key=GEMINI_API_KEY)
+        client = genai.Client(api_key=api_key)
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
             temperature=temperature,
         )
         response = client.models.generate_content(
-            model=GEMINI_MODEL,
+            model=model_name,
             contents=prompt,
             config=config,
         )
@@ -151,7 +145,7 @@ def _call_gemini(prompt: str, system_instruction: str, temperature: float) -> tu
     text = (getattr(response, "text", None) or "").strip()
     if not text:
         raise LLMServiceError("Gemini returned an empty response. Please try rephrasing.")
-    return text, GEMINI_MODEL
+    return text, model_name
 
 
 def _call_openai(prompt: str, system_instruction: str, temperature: float) -> tuple[str, str]:
@@ -163,13 +157,15 @@ def _call_openai(prompt: str, system_instruction: str, temperature: float) -> tu
             "Missing package 'openai'. Run: pip install -r requirements.txt"
         ) from exc
 
-    if not OPENAI_API_KEY:
-        raise LLMServiceError("OPENAI_API_KEY is missing in .env.")
+    api_key = get_setting("OPENAI_API_KEY", "")
+    model_name = get_setting("OPENAI_MODEL", "gpt-4o-mini")
+    if not api_key:
+        raise LLMServiceError("OPENAI_API_KEY is missing in .env or Streamlit Cloud Secrets.")
 
     try:
-        client = OpenAI(api_key=OPENAI_API_KEY)
+        client = OpenAI(api_key=api_key)
         response = client.chat.completions.create(
-            model=OPENAI_MODEL,
+            model=model_name,
             temperature=temperature,
             messages=[
                 {"role": "system", "content": system_instruction},
@@ -184,7 +180,7 @@ def _call_openai(prompt: str, system_instruction: str, temperature: float) -> tu
     text = text.strip()
     if not text:
         raise LLMServiceError("OpenAI returned an empty response. Please try rephrasing.")
-    return text, OPENAI_MODEL
+    return text, model_name
 
 
 def _is_retryable_error(exc: Exception) -> bool:
@@ -204,23 +200,24 @@ def generate_text(
     if not status["configured"]:
         raise LLMServiceError(str(status["message"]))
 
-    temp = LLM_TEMPERATURE if temperature is None else temperature
+    provider = get_setting("LLM_PROVIDER", "gemini").lower()
+    temp = float(get_setting("LLM_TEMPERATURE", "0.2")) if temperature is None else temperature
     last_error: LLMServiceError | None = None
 
     for attempt in range(max_retries + 1):
         start = time.perf_counter()
         try:
-            if LLM_PROVIDER == "gemini":
+            if provider == "gemini":
                 text, model_used = _call_gemini(prompt, system_instruction, temp)
-            elif LLM_PROVIDER == "openai":
+            elif provider == "openai":
                 text, model_used = _call_openai(prompt, system_instruction, temp)
             else:
-                raise LLMServiceError(f"Unsupported LLM_PROVIDER='{LLM_PROVIDER}'.")
+                raise LLMServiceError(f"Unsupported LLM_PROVIDER='{provider}'.")
 
             latency_ms = int((time.perf_counter() - start) * 1000)
             logger.info(
                 "LLM response received (provider=%s, model=%s, attempt=%d, latency=%d ms, chars=%d)",
-                LLM_PROVIDER,
+                provider,
                 model_used,
                 attempt + 1,
                 latency_ms,
@@ -228,7 +225,7 @@ def generate_text(
             )
             return LLMResponse(
                 text=text,
-                provider=LLM_PROVIDER,
+                provider=provider,
                 model=model_used,
                 latency_ms=latency_ms,
             )
